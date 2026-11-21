@@ -5,3 +5,9 @@ export const FOOTER_BORDER = "rgba(255,255,255,0.22)";
 
 export const lightLogo = "/logo.png";
 export const darkLogo = "/logo.png";
+
+export const DEVELOPER_CREDIT = {
+  prefix: "Design and development by",
+  name: "Tom Scope Digital Marketing",
+  href: "https://tomscope.com/",
+} as const;

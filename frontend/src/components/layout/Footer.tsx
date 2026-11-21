@@ -160,6 +160,17 @@ export const Footer: React.FC = () => {
             © 2026 <span style={{ color: '#00C8FF', fontWeight: 'bold' }}>Softzcart</span> — All Rights Reserved
           </p>
           <p className="text-xs" style={{ color: '#0A2A6B' }}>
+            Design and development by{" "}
+            <a
+              href="https://tomscope.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#00C8FF', fontWeight: 600 }}
+            >
+              Tom Scope Digital Marketing
+            </a>
+          </p>
+          <p className="text-xs" style={{ color: '#0A2A6B' }}>
             This is not an official Adobe website. We are an independent reseller of Adobe products.
           </p>
         </div>

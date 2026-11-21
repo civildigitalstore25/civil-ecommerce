@@ -16,6 +16,17 @@ export function VyaparFooter() {
           © {new Date().getFullYear()} SoftZCart. Vyapar is a trademark of
           Simply Vyapar Apps Pvt. Ltd.
         </p>
+        <p className="mt-2 text-xs text-gray-400">
+          Design and development by{" "}
+          <a
+            href="https://tomscope.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#ED1A3B] hover:underline"
+          >
+            Tom Scope Digital Marketing
+          </a>
+        </p>
       </div>
     </footer>
   );

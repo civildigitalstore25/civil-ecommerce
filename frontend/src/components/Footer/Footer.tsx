@@ -7,6 +7,7 @@ import {
   FOOTER_BORDER,
   FOOTER_TEXT_PRIMARY,
   FOOTER_TEXT_SECONDARY,
+  DEVELOPER_CREDIT,
   lightLogo,
 } from "./footerTokens";
 import {
@@ -116,14 +117,28 @@ const Footer = () => {
           borderColor: FOOTER_BORDER,
         }}
       >
-        ©{" "}
-        <span
-          className="font-poppins font-semibold transition-colors duration-200"
-          style={{ color: FOOTER_TEXT_PRIMARY }}
-        >
-          Softzcart
-        </span>
-        . All rights reserved 2026.
+        <p>
+          ©{" "}
+          <span
+            className="font-poppins font-semibold transition-colors duration-200"
+            style={{ color: FOOTER_TEXT_PRIMARY }}
+          >
+            Softzcart
+          </span>
+          . All rights reserved 2026.
+        </p>
+        <p className="mt-1.5">
+          {DEVELOPER_CREDIT.prefix}{" "}
+          <a
+            href={DEVELOPER_CREDIT.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-poppins font-semibold transition-colors duration-200 hover:underline"
+            style={{ color: FOOTER_TEXT_PRIMARY }}
+          >
+            {DEVELOPER_CREDIT.name}
+          </a>
+        </p>
       </div>
     </footer>
   );
