@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from 'mongoose';
+import { model, type Document } from '../db/odm';
 
 export interface ICoupon extends Document {
   code: string;
@@ -8,24 +8,31 @@ export interface ICoupon extends Document {
   discountValue: number;
   validFrom: Date;
   validTo: Date;
-  usageLimit: number; // Maximum number of times coupon can be used
-  usedCount: number; // Current usage count
+  usageLimit: number;
+  usedCount: number;
   status: 'Active' | 'Inactive';
-  applicableProductIds?: Types.ObjectId[]; // If set, coupon is valid only for these products
+  applicableProductIds?: string[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-const couponSchema = new Schema<ICoupon>({
-  code: { type: String, required: true, unique: true },
-  name: { type: String, required: true },
-  description: { type: String },
-  discountType: { type: String, enum: ['Percentage', 'Fixed'], required: true },
-  discountValue: { type: Number, required: true },
-  validFrom: { type: Date, required: true },
-  validTo: { type: Date, required: true },
-  usageLimit: { type: Number, required: true, default: 1, min: 1 },
-  usedCount: { type: Number, default: 0, min: 0 },
-  status: { type: String, enum: ['Active', 'Inactive'], default: 'Active' },
-  applicableProductIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Product' }], default: [] },
-}, { timestamps: true });
+const Coupon = model<ICoupon>({
+  name: 'Coupon',
+  table: 'coupons',
+  timestamps: true,
+  fields: {
+    code: { type: 'string', required: true, unique: true },
+    name: { type: 'string', required: true },
+    description: { type: 'string' },
+    discountType: { type: 'string', enum: ['Percentage', 'Fixed'], required: true },
+    discountValue: { type: 'number', required: true },
+    validFrom: { type: 'date', required: true },
+    validTo: { type: 'date', required: true },
+    usageLimit: { type: 'number', required: true, default: 1, min: 1 },
+    usedCount: { type: 'number', default: 0, min: 0 },
+    status: { type: 'string', enum: ['Active', 'Inactive'], default: 'Active' },
+    applicableProductIds: { type: 'array', of: 'string', default: () => [] },
+  },
+});
 
-export default mongoose.model<ICoupon>('Coupon', couponSchema);
+export default Coupon;

@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document, type ObjectId } from '../db/odm';
 
 export interface IBlog extends Document {
   title?: string;
@@ -6,7 +6,7 @@ export interface IBlog extends Document {
   content?: string;
   excerpt?: string;
   author?: string;
-  authorId?: mongoose.Types.ObjectId;
+  authorId?: ObjectId;
   category?: string;
   tags: string[];
   featuredImage?: string;
@@ -21,109 +21,33 @@ export interface IBlog extends Document {
   updatedAt: Date;
 }
 
-const BlogSchema = new Schema<IBlog>(
-  {
-    title: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    slug: {
-      type: String,
-      unique: true,
-      sparse: true,
-      lowercase: true,
-      trim: true,
-      required: false,
-    },
-    content: {
-      type: String,
-      required: false,
-    },
-    excerpt: {
-      type: String,
-      trim: true,
-      maxlength: 300,
-      required: false,
-    },
-    author: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    authorId: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: false,
-    },
-    category: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    tags: [{
-      type: String,
-      trim: true,
-      required: false,
-    }],
-    featuredImage: {
-      type: String,
-      required: false,
-    },
-    youtubeVideoUrl: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    status: {
-      type: String,
-      enum: ['draft', 'published'],
-      default: 'draft',
-      required: false,
-    },
-    metaTitle: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    metaDescription: {
-      type: String,
-      trim: true,
-      required: false,
-    },
-    metaKeywords: [{
-      type: String,
-      trim: true,
-      required: false,
-    }],
-    viewCount: {
-      type: Number,
-      default: 0,
-      required: false,
-    },
-    publishedAt: {
-      type: Date,
-      required: false,
-    },
+const Blog = model<IBlog>({
+  name: 'Blog',
+  table: 'blogs',
+  timestamps: true,
+  fields: {
+    title: { type: 'string', trim: true },
+    slug: { type: 'string', unique: true, lowercase: true, trim: true },
+    content: { type: 'string', long: true },
+    excerpt: { type: 'string', trim: true, maxlength: 300 },
+    author: { type: 'string', trim: true },
+    authorId: { type: 'objectId', ref: 'User' },
+    category: { type: 'string', trim: true, index: true },
+    tags: { type: 'array', of: 'string', default: () => [] },
+    featuredImage: { type: 'string' },
+    youtubeVideoUrl: { type: 'string', trim: true },
+    status: { type: 'string', enum: ['draft', 'published'], default: 'draft', index: true },
+    metaTitle: { type: 'string', trim: true },
+    metaDescription: { type: 'string', trim: true },
+    metaKeywords: { type: 'array', of: 'string', default: () => [] },
+    viewCount: { type: 'number', default: 0 },
+    publishedAt: { type: 'date' },
   },
-  {
-    timestamps: true,
-  }
-);
-
-// Index for better query performance
-BlogSchema.index({ slug: 1 }, { sparse: true });
-BlogSchema.index({ category: 1 });
-BlogSchema.index({ status: 1 });
-BlogSchema.index({ publishedAt: -1 });
-BlogSchema.index({ tags: 1 });
-
-// Pre-save middleware to set publishedAt when status changes to published
-BlogSchema.pre('save', function (next) {
-  if (this.isModified('status') && this.status === 'published' && !this.publishedAt) {
-    this.publishedAt = new Date();
-  }
-  next();
+  preSave: (doc) => {
+    if (doc.status === 'published' && !doc.publishedAt) {
+      doc.publishedAt = new Date();
+    }
+  },
 });
 
-export default mongoose.model<IBlog>('Blog', BlogSchema);
+export default Blog;

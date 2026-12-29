@@ -74,7 +74,7 @@ async function relinkMislinkedLegacyAuthor(
     );
   }
 
-  return linked._id as mongoose.Types.ObjectId;
+  return linked._id as any;
 }
 
 async function loadAuthorProfile(authorId: mongoose.Types.ObjectId | string) {
@@ -89,7 +89,7 @@ export async function enrichBlogWithAuthorProfile<T>(blog: T): Promise<T> {
   if (!authorId) {
     const linked = await resolveOrphanBlogAuthor(plain.author);
     if (linked?._id) {
-      authorId = linked._id as mongoose.Types.ObjectId;
+      authorId = linked._id as any;
       if (plain._id) {
         await Blog.updateOne(
           { _id: plain._id },

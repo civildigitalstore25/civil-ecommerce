@@ -221,7 +221,7 @@ export const addToCart = async (req: Request, res: Response): Promise<void> => {
     } else {
       // Add new item - explicitly cast product._id to Types.ObjectId
       const newItem = {
-        product: product._id as Types.ObjectId,
+        product: product._id as any,
         licenseType,
         quantity,
         price,
@@ -370,7 +370,7 @@ export const mergeCart = async (req: Request, res: Response): Promise<void> => {
         existingItem.totalPrice = calculateItemTotal(price, existingItem.quantity);
       } else {
         cart.items.push({
-          product: product._id as Types.ObjectId,
+          product: product._id as any,
           licenseType,
           quantity,
           price,

@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document } from '../db/odm';
 
 export interface IContact extends Document {
   name: string;
@@ -9,34 +9,16 @@ export interface IContact extends Document {
   updatedAt: Date;
 }
 
-const ContactSchema = new Schema<IContact>({
-  name: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  email: {
-    type: String,
-    required: true,
-    lowercase: true,
-    trim: true,
-  },
-  subject: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  message: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-}, {
+const Contact = model<IContact>({
+  name: 'Contact',
+  table: 'contacts',
   timestamps: true,
+  fields: {
+    name: { type: 'string', required: true, trim: true },
+    email: { type: 'string', required: true, lowercase: true, trim: true, index: true },
+    subject: { type: 'string', required: true, trim: true },
+    message: { type: 'string', required: true, trim: true, long: true },
+  },
 });
 
-// Index for faster queries
-ContactSchema.index({ email: 1 });
-ContactSchema.index({ createdAt: -1 });
-
-export default mongoose.model<IContact>('Contact', ContactSchema);
+export default Contact;

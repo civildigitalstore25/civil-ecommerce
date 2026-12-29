@@ -1,7 +1,7 @@
-import mongoose, { Schema, Document } from "mongoose";
+import { model, type Document, type ObjectId } from '../db/odm';
 
 export interface IBackInStockAlert extends Document {
-  product: mongoose.Types.ObjectId;
+  product: ObjectId;
   productName: string;
   productSlug?: string;
   name: string;
@@ -11,26 +11,19 @@ export interface IBackInStockAlert extends Document {
   updatedAt: Date;
 }
 
-const BackInStockAlertSchema = new Schema(
-  {
-    product: {
-      type: Schema.Types.ObjectId,
-      ref: "Product",
-      required: true,
-    },
-    productName: { type: String, required: true, trim: true },
-    productSlug: { type: String, trim: true },
-    name: { type: String, required: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true },
-    notified: { type: Boolean, default: false },
+const BackInStockAlert = model<IBackInStockAlert>({
+  name: 'BackInStockAlert',
+  table: 'backinstockalerts',
+  timestamps: true,
+  fields: {
+    product: { type: 'objectId', ref: 'Product', required: true, index: true },
+    productName: { type: 'string', required: true, trim: true },
+    productSlug: { type: 'string', trim: true },
+    name: { type: 'string', required: true, trim: true },
+    email: { type: 'string', required: true, trim: true, lowercase: true },
+    notified: { type: 'boolean', default: false },
   },
-  { timestamps: true },
-);
+  indexes: [{ columns: ['product', 'email'], unique: true }],
+});
 
-BackInStockAlertSchema.index({ product: 1, email: 1 }, { unique: true });
-BackInStockAlertSchema.index({ product: 1, notified: 1, createdAt: -1 });
-
-export default mongoose.model<IBackInStockAlert>(
-  "BackInStockAlert",
-  BackInStockAlertSchema,
-);
+export default BackInStockAlert;

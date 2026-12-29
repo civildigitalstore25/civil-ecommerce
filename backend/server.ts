@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
-import mongoose from "mongoose";
+import { initDb } from './config/db';
 import app from './app';
 import './config/passport';
 import emailService from "./services/emailService";
@@ -51,10 +51,9 @@ const testCashfreeService = () => {
   return true;
 };
 
-mongoose
-  .connect(process.env.MONGODB_URI as string)
+initDb(process.env.DATABASE_URL as string)
   .then(async () => {
-    console.log("✅ MongoDB connected");
+    console.log("✅ MySQL connected");
 
     // Test email service after database connection
     await testEmailService();
@@ -82,6 +81,6 @@ mongoose
     });
   })
   .catch((err) => {
-    console.error("❌ MongoDB connection error:", err);
+    console.error("❌ MySQL connection error:", err);
     process.exit(1);
   });

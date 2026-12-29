@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document, type FieldDef } from '../db/odm';
 
 interface SubscriptionDuration {
   duration: string;
@@ -7,23 +7,9 @@ interface SubscriptionDuration {
   priceUSD?: number;
   trialDays?: number;
 }
-
-interface FAQ {
-  question: string;
-  answer: string;
-}
-
-interface Feature {
-  icon: string;
-  title: string;
-  description: string;
-}
-
-interface Requirement {
-  icon: string;
-  title: string;
-  description: string;
-}
+interface FAQ { question: string; answer: string; }
+interface Feature { icon: string; title: string; description: string; }
+interface Requirement { icon: string; title: string; description: string; }
 
 export interface IProduct extends Document {
   name: string;
@@ -37,12 +23,11 @@ export interface IProduct extends Document {
   keyFeatures?: Feature[];
   systemRequirements?: Requirement[];
   category: string;
-  company: string; // Will map to brand in frontend
-  brand?: string; // New field for brand
-  price1: number; // Backward compatibility
-  price3?: number; // Backward compatibility
-  priceLifetime?: number; // Backward compatibility
-  // Dual currency pricing
+  company: string;
+  brand?: string;
+  price1: number;
+  price3?: number;
+  priceLifetime?: number;
   price1INR?: number;
   price1USD?: number;
   price3INR?: number;
@@ -52,7 +37,7 @@ export interface IProduct extends Document {
   strikethroughPriceINR?: number;
   strikethroughPriceUSD?: number;
   subscriptionDurations?: SubscriptionDuration[];
-  subscriptions?: SubscriptionDuration[]; // Separate field for admin subscription plans
+  subscriptions?: SubscriptionDuration[];
   hasLifetime?: boolean;
   lifetimePrice?: number;
   lifetimePriceINR?: number;
@@ -61,14 +46,13 @@ export interface IProduct extends Document {
   membershipPrice?: number;
   membershipPriceINR?: number;
   membershipPriceUSD?: number;
-  image: string; // Will map to imageUrl in frontend
-  imageUrl?: string; // New field for main image
+  image: string;
+  imageUrl?: string;
   additionalImages?: string[];
   videoUrl?: string;
   activationVideoUrl?: string;
-  instagramReels?: string[]; // Up to 4 Instagram Reel URLs
-  driveLink?: string; // Google Drive link for downloadable product
-  /** Optional SEO overrides (product detail meta tags) */
+  instagramReels?: string[];
+  driveLink?: string;
   seoTitle?: string;
   seoDescription?: string;
   seoKeywords?: string;
@@ -76,8 +60,7 @@ export interface IProduct extends Document {
   isBestSeller?: boolean;
   isOutOfStock?: boolean;
   faqs?: FAQ[];
-  viewCount?: number; // Total number of times this product has been viewed
-  // Deal/Discount fields
+  viewCount?: number;
   isDeal?: boolean;
   dealStartDate?: Date;
   dealEndDate?: Date;
@@ -93,152 +76,102 @@ export interface IProduct extends Document {
   dealSubscriptions?: SubscriptionDuration[];
   createdAt: Date;
   updatedAt: Date;
-  // Free product (₹0, show on homepage for limited time)
   isFreeProduct?: boolean;
   freeProductStartDate?: Date;
   freeProductEndDate?: Date;
-  // Snapshot of prices before going free; restored for display after free period ends
-  preFreePricing?: {
-    subscriptionDurations?: SubscriptionDuration[];
-    price1?: number;
-    price1INR?: number;
-    price1USD?: number;
-    price3?: number;
-    price3INR?: number;
-    price3USD?: number;
-    priceLifetime?: number;
-    priceLifetimeINR?: number;
-    priceLifetimeUSD?: number;
-    membershipPrice?: number;
-    membershipPriceINR?: number;
-    membershipPriceUSD?: number;
-    hasLifetime?: boolean;
-    hasMembership?: boolean;
-  };
+  preFreePricing?: Record<string, unknown>;
 }
 
-const subscriptionDurationSchema = new Schema({
-  duration: { type: String, required: true },
-  price: { type: Number, required: true },
-  priceINR: { type: Number },
-  priceUSD: { type: Number }
-  ,
-  trialDays: { type: Number }
-}, { _id: false });
+const subDurFields: Record<string, FieldDef> = {
+  duration: { type: 'string', required: true },
+  price: { type: 'number', required: true },
+  priceINR: { type: 'number' },
+  priceUSD: { type: 'number' },
+  trialDays: { type: 'number' },
+};
+const iconBlockFields: Record<string, FieldDef> = {
+  icon: { type: 'string', required: true },
+  title: { type: 'string', required: true },
+  description: { type: 'string', required: true },
+};
+const faqFields: Record<string, FieldDef> = {
+  question: { type: 'string', required: true },
+  answer: { type: 'string', required: true },
+};
+const subDur = (): FieldDef => ({ type: 'subdocs', subId: false, default: () => [], fields: subDurFields });
 
-const faqSchema = new Schema({
-  question: { type: String, required: true },
-  answer: { type: String, required: true }
-}, { _id: false });
-
-const featureSchema = new Schema({
-  icon: { type: String, required: true },
-  title: { type: String, required: true },
-  description: { type: String, required: true }
-}, { _id: false });
-
-const requirementSchema = new Schema({
-  icon: { type: String, required: true },
-  title: { type: String, required: true },
-  description: { type: String, required: true }
-}, { _id: false });
-
-const productSchema: Schema = new Schema(
-  {
-    name: { type: String, required: true },
-    slug: { type: String }, // URL slug from admin (optional; used by storefront routing)
-    version: { type: String },
-    shortDescription: { type: String },
-    description: { type: String },
-    detailsDescription: { type: String },
-    overallFeatures: { type: String },
-    requirements: { type: String },
-    keyFeatures: [featureSchema],
-    systemRequirements: [requirementSchema],
-    category: { type: String, required: true },
-    company: { type: String, required: true }, // Backward compatibility
-    brand: { type: String }, // New field
-    price1: { type: Number, required: true }, // Backward compatibility
-    price3: { type: Number }, // Backward compatibility
-    priceLifetime: { type: Number }, // Backward compatibility
-    // Dual currency pricing
-    price1INR: { type: Number },
-    price1USD: { type: Number },
-    price3INR: { type: Number },
-    price3USD: { type: Number },
-    priceLifetimeINR: { type: Number },
-    priceLifetimeUSD: { type: Number },
-    strikethroughPriceINR: { type: Number },
-    strikethroughPriceUSD: { type: Number },
-    subscriptionDurations: [subscriptionDurationSchema],
-    subscriptions: [subscriptionDurationSchema], // Separate subscription plans for admin use
-    hasLifetime: { type: Boolean, default: false },
-    lifetimePrice: { type: Number },
-    lifetimePriceINR: { type: Number },
-    lifetimePriceUSD: { type: Number },
-    hasMembership: { type: Boolean, default: false },
-    membershipPrice: { type: Number },
-    membershipPriceINR: { type: Number },
-    membershipPriceUSD: { type: Number },
-    image: { type: String, required: true }, // Backward compatibility
-    imageUrl: { type: String }, // New field
-    additionalImages: [{ type: String }],
-    videoUrl: { type: String },
-    activationVideoUrl: { type: String },
-    instagramReels: [{ type: String }], // Up to 4 Instagram Reel URLs
-    driveLink: { type: String }, // Google Drive link for downloadable product
-    seoTitle: { type: String },
-    seoDescription: { type: String },
-    seoKeywords: { type: String },
-    status: {
-      type: String,
-      enum: ['active', 'inactive', 'draft'],
-      default: 'active'
-    },
-    isBestSeller: { type: Boolean, default: false },
-    isOutOfStock: { type: Boolean, default: false },
-    faqs: [faqSchema],
-    viewCount: { type: Number, default: 0 }, // Total views for this product
-    // Deal/Discount fields
-    isDeal: { type: Boolean, default: false },
-    dealStartDate: { type: Date },
-    dealEndDate: { type: Date },
-    dealPrice1INR: { type: Number },
-    dealPrice1USD: { type: Number },
-    dealPrice3INR: { type: Number },
-    dealPrice3USD: { type: Number },
-    dealPriceLifetimeINR: { type: Number },
-    dealPriceLifetimeUSD: { type: Number },
-    dealMembershipPriceINR: { type: Number },
-    dealMembershipPriceUSD: { type: Number },
-    dealSubscriptionDurations: [subscriptionDurationSchema],
-    dealSubscriptions: [subscriptionDurationSchema],
-    // Free product (₹0, show on homepage for limited time)
-    isFreeProduct: { type: Boolean, default: false },
-    freeProductStartDate: { type: Date },
-    freeProductEndDate: { type: Date },
-    preFreePricing: {
-      type: {
-        subscriptionDurations: [subscriptionDurationSchema],
-        price1: Number,
-        price1INR: Number,
-        price1USD: Number,
-        price3: Number,
-        price3INR: Number,
-        price3USD: Number,
-        priceLifetime: Number,
-        priceLifetimeINR: Number,
-        priceLifetimeUSD: Number,
-        membershipPrice: Number,
-        membershipPriceINR: Number,
-        membershipPriceUSD: Number,
-        hasLifetime: Boolean,
-        hasMembership: Boolean,
-      },
-      required: false,
-    },
+const Product = model<IProduct>({
+  name: 'Product',
+  table: 'products',
+  timestamps: true,
+  fields: {
+    name: { type: 'string', required: true },
+    slug: { type: 'string', index: true },
+    version: { type: 'string' },
+    shortDescription: { type: 'string', long: true },
+    description: { type: 'string', long: true },
+    detailsDescription: { type: 'string', long: true },
+    overallFeatures: { type: 'string', long: true },
+    requirements: { type: 'string', long: true },
+    keyFeatures: { type: 'subdocs', subId: false, default: () => [], fields: iconBlockFields },
+    systemRequirements: { type: 'subdocs', subId: false, default: () => [], fields: iconBlockFields },
+    category: { type: 'string', required: true, index: true },
+    company: { type: 'string', required: true },
+    brand: { type: 'string' },
+    price1: { type: 'number', required: true },
+    price3: { type: 'number' },
+    priceLifetime: { type: 'number' },
+    price1INR: { type: 'number' },
+    price1USD: { type: 'number' },
+    price3INR: { type: 'number' },
+    price3USD: { type: 'number' },
+    priceLifetimeINR: { type: 'number' },
+    priceLifetimeUSD: { type: 'number' },
+    strikethroughPriceINR: { type: 'number' },
+    strikethroughPriceUSD: { type: 'number' },
+    subscriptionDurations: subDur(),
+    subscriptions: subDur(),
+    hasLifetime: { type: 'boolean', default: false },
+    lifetimePrice: { type: 'number' },
+    lifetimePriceINR: { type: 'number' },
+    lifetimePriceUSD: { type: 'number' },
+    hasMembership: { type: 'boolean', default: false },
+    membershipPrice: { type: 'number' },
+    membershipPriceINR: { type: 'number' },
+    membershipPriceUSD: { type: 'number' },
+    image: { type: 'string', required: true },
+    imageUrl: { type: 'string' },
+    additionalImages: { type: 'array', of: 'string', default: () => [] },
+    videoUrl: { type: 'string' },
+    activationVideoUrl: { type: 'string' },
+    instagramReels: { type: 'array', of: 'string', default: () => [] },
+    driveLink: { type: 'string' },
+    seoTitle: { type: 'string' },
+    seoDescription: { type: 'string' },
+    seoKeywords: { type: 'string' },
+    status: { type: 'string', enum: ['active', 'inactive', 'draft'], default: 'active', index: true },
+    isBestSeller: { type: 'boolean', default: false },
+    isOutOfStock: { type: 'boolean', default: false },
+    faqs: { type: 'subdocs', subId: false, default: () => [], fields: faqFields },
+    viewCount: { type: 'number', default: 0 },
+    isDeal: { type: 'boolean', default: false },
+    dealStartDate: { type: 'date' },
+    dealEndDate: { type: 'date' },
+    dealPrice1INR: { type: 'number' },
+    dealPrice1USD: { type: 'number' },
+    dealPrice3INR: { type: 'number' },
+    dealPrice3USD: { type: 'number' },
+    dealPriceLifetimeINR: { type: 'number' },
+    dealPriceLifetimeUSD: { type: 'number' },
+    dealMembershipPriceINR: { type: 'number' },
+    dealMembershipPriceUSD: { type: 'number' },
+    dealSubscriptionDurations: subDur(),
+    dealSubscriptions: subDur(),
+    isFreeProduct: { type: 'boolean', default: false },
+    freeProductStartDate: { type: 'date' },
+    freeProductEndDate: { type: 'date' },
+    preFreePricing: { type: 'mixed' },
   },
-  { timestamps: true }
-);
+});
 
-export default mongoose.model<IProduct>('Product', productSchema);
+export default Product;

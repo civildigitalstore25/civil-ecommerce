@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document } from '../db/odm';
 
 export interface IBanner extends Document {
   title: string;
@@ -17,71 +17,24 @@ export interface IBanner extends Document {
   updatedAt: Date;
 }
 
-const BannerSchema = new Schema<IBanner>(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    description: {
-      type: String,
-      trim: true,
-    },
-    ctaButtonText: {
-      type: String,
-      // required: true,
-      default: 'Shop Now',
-    },
-    ctaButtonLink: {
-      type: String,
-      trim: true,
-    },
-    startDate: {
-      type: Date,
-      required: true,
-    },
-    endDate: {
-      type: Date,
-      required: true,
-    },
-    position: {
-      type: String,
-      enum: ['Home Page Only', 'Product Page', 'Both'],
-      default: 'Home Page Only',
-      required:true,
-    },
-    bannerType: {
-      type: String,
-      enum: ['Normal', 'Festival', 'Flash Sale', 'Seasonal'],
-      default: 'Normal',
-    },
-    priority: {
-      type: Number,
-      default: 1,
-      min: 1,
-      max: 10,
-    },
-    status: {
-      type: String,
-      enum: ['Active', 'Inactive', 'Scheduled'],
-      default: 'Active',
-    },
-    backgroundColor: {
-      type: String,
-      default: '#3B82F6',
-    },
-    textColor: {
-      type: String,
-      default: '#FFFFFF',
-    },
+const Banner = model<IBanner>({
+  name: 'Banner',
+  table: 'banners',
+  timestamps: true,
+  fields: {
+    title: { type: 'string', required: true, trim: true },
+    description: { type: 'string', trim: true },
+    ctaButtonText: { type: 'string', default: 'Shop Now' },
+    ctaButtonLink: { type: 'string', trim: true },
+    startDate: { type: 'date', required: true },
+    endDate: { type: 'date', required: true },
+    position: { type: 'string', enum: ['Home Page Only', 'Product Page', 'Both'], default: 'Home Page Only', required: true },
+    bannerType: { type: 'string', enum: ['Normal', 'Festival', 'Flash Sale', 'Seasonal'], default: 'Normal' },
+    priority: { type: 'number', default: 1, min: 1, max: 10 },
+    status: { type: 'string', enum: ['Active', 'Inactive', 'Scheduled'], default: 'Active' },
+    backgroundColor: { type: 'string', default: '#3B82F6' },
+    textColor: { type: 'string', default: '#FFFFFF' },
   },
-  {
-    timestamps: true,
-  }
-);
+});
 
-// Index for efficient querying
-BannerSchema.index({ status: 1, priority: -1, startDate: 1, endDate: 1 });
-
-export default mongoose.model<IBanner>('Banner', BannerSchema);
+export default Banner;

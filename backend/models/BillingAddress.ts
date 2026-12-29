@@ -1,7 +1,7 @@
-import mongoose, { Document, Schema } from "mongoose";
+import { model, type Document, type ObjectId } from '../db/odm';
 
 export interface IBillingAddress extends Document {
-  userId: mongoose.Types.ObjectId;
+  userId: ObjectId;
   name: string;
   email: string;
   whatsapp: string;
@@ -10,47 +10,17 @@ export interface IBillingAddress extends Document {
   updatedAt: Date;
 }
 
-const BillingAddressSchema = new Schema<IBillingAddress>(
-  {
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      trim: true,
-      lowercase: true,
-    },
-    whatsapp: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    countryCode: {
-      type: String,
-      required: true,
-      default: "+91",
-    },
+const BillingAddress = model<IBillingAddress>({
+  name: 'BillingAddress',
+  table: 'billingaddresses',
+  timestamps: true,
+  fields: {
+    userId: { type: 'objectId', ref: 'User', required: true, index: true },
+    name: { type: 'string', required: true, trim: true },
+    email: { type: 'string', required: true, trim: true, lowercase: true },
+    whatsapp: { type: 'string', required: true, trim: true },
+    countryCode: { type: 'string', required: true, default: '+91' },
   },
-  {
-    timestamps: true,
-  }
-);
-
-// Index to ensure efficient querying by user
-BillingAddressSchema.index({ userId: 1, createdAt: -1 });
-
-const BillingAddress = mongoose.model<IBillingAddress>(
-  "BillingAddress",
-  BillingAddressSchema
-);
+});
 
 export default BillingAddress;

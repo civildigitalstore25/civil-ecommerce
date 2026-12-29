@@ -575,12 +575,11 @@ export const getBlogCategories = async (req: Request, res: Response): Promise<vo
       filter.status = 'published';
     }
 
-    const categories = await Blog.aggregate([
-      { $match: filter },
-      { $group: { _id: '$category', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $project: { category: '$_id', count: 1, _id: 0 } },
-    ]);
+    const grouped = await Blog.countBy(filter, ['category']);
+    const categories = grouped
+      .map((g) => ({ category: g.key.category, count: g.count }))
+      .filter((c) => c.category)
+      .sort((a, b) => b.count - a.count);
 
     res.status(200).json({
       success: true,
@@ -606,14 +605,18 @@ export const getPopularTags = async (req: Request, res: Response): Promise<void>
       filter.status = 'published';
     }
 
-    const tags = await Blog.aggregate([
-      { $match: filter },
-      { $unwind: '$tags' },
-      { $group: { _id: '$tags', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 20 },
-      { $project: { tag: '$_id', count: 1, _id: 0 } },
-    ]);
+    const taggedBlogs = await Blog.find(filter).select('tags');
+    const tagCounts = new Map<string, number>();
+    for (const b of taggedBlogs) {
+      for (const t of ((b as any).tags || [])) {
+        if (!t) continue;
+        tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+      }
+    }
+    const tags = [...tagCounts.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 20);
 
     res.status(200).json({
       success: true,

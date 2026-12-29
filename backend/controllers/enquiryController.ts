@@ -82,14 +82,7 @@ export const getAllEnquiries = async (req: Request, res: Response) => {
     const total = await Enquiry.countDocuments(query);
 
     // Get status counts
-    const statusCounts = await Enquiry.aggregate([
-      {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
-        },
-      },
-    ]);
+    const statusCounts = await Enquiry.countBy({}, ["status"]);
 
     const stats = {
       pending: 0,
@@ -98,7 +91,8 @@ export const getAllEnquiries = async (req: Request, res: Response) => {
     };
 
     statusCounts.forEach((item) => {
-      stats[item._id as keyof typeof stats] = item.count;
+      const k = item.key.status as keyof typeof stats;
+      if (k in stats) stats[k] = item.count;
     });
 
     res.json({
@@ -184,7 +178,7 @@ export const getEnquiry = async (req: Request, res: Response) => {
 
     // Check if user is authorized to view this enquiry
     const isAdmin = userRole === "admin" || userRole === "superadmin";
-    if (!isAdmin && enquiry.user._id.toString() !== userId) {
+    if (!isAdmin && (enquiry.user as any)._id.toString() !== userId) {
       return res.status(403).json({
         success: false,
         message: "Not authorized to view this enquiry",

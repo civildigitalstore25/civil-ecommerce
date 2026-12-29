@@ -131,7 +131,7 @@ export const validateCoupon = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Coupon validity expired - usage limit reached' });
     }
 
-    const applicableIds = (coupon.applicableProductIds || []).map((id: mongoose.Types.ObjectId) => id.toString());
+    const applicableIds = (coupon.applicableProductIds || []).map((id: any) => id.toString());
     const isProductSpecific = applicableIds.length > 0;
 
     let eligibleSubtotal = Number(subtotal);

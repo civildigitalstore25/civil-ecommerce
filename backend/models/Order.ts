@@ -1,11 +1,10 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document, type ObjectId } from '../db/odm';
 
 export interface IOrderItem {
   productId: string;
   name: string;
   quantity: number;
   price: number;
-  /** Per-line discount in INR (subtracted before order-level discount). */
   discount?: number;
   image?: string;
   imageUrl?: string;
@@ -14,7 +13,7 @@ export interface IOrderItem {
   planDurationLabel?: string;
   planDurationMinutes?: number;
   planType?: string;
-  driveLink?: string; // Google Drive download link
+  driveLink?: string;
 }
 
 export interface IShippingAddress {
@@ -29,11 +28,10 @@ export interface IShippingAddress {
 }
 
 export interface IOrder extends Document {
-  userId?: mongoose.Types.ObjectId;
-  /** Checkout / guest contact email, or admin-entered email when userId is absent */
+  userId?: ObjectId;
   customerEmail?: string;
   orderId: string;
-  orderNumber: number; // Sequential order number (required)
+  orderNumber: number;
   items: IOrderItem[];
   subtotal: number;
   discount: number;
@@ -47,134 +45,10 @@ export interface IOrder extends Document {
   cashfreeOrderId?: string;
   paymentSessionId?: string;
   cashfreePaymentId?: string;
-  adminNotificationSent?: boolean;  // Prevents duplicate admin order emails
+  adminNotificationSent?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
-
-const OrderSchema = new Schema<IOrder>({
-  userId: {
-    type: Schema.Types.ObjectId,
-    ref: 'User',
-    required: false
-  },
-  customerEmail: {
-    type: String,
-    trim: true,
-    lowercase: true,
-  },
-  orderId: {
-    type: String,
-    required: true,
-    unique: true
-  },
-  orderNumber: {
-    type: Number,
-    required: true,
-    unique: true
-  },
-  items: [{
-    productId: { type: String, required: true },
-    name: { type: String, required: true },
-    quantity: { type: Number, required: true, min: 1 },
-    price: { type: Number, required: true, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
-    image: { type: String },
-    imageUrl: { type: String },
-    version: { type: String },
-    pricingPlan: { type: String },
-    planDurationLabel: { type: String },
-    planDurationMinutes: { type: Number },
-    planType: { type: String },
-    driveLink: { type: String } // Google Drive download link
-  }],
-  subtotal: {
-    type: Number,
-    required: true,
-    min: 0
-  },
-  discount: {
-    type: Number,
-    default: 0,
-    min: 0
-  },
-  shippingCharges: {
-    type: Number,
-    default: 0,
-    min: 0
-  },
-  totalAmount: {
-    type: Number,
-    required: true,
-    min: 0
-  },
-  shippingAddress: {
-    fullName: { type: String, required: true },
-    phoneNumber: { type: String, required: true },
-    addressLine1: { type: String, required: true },
-    addressLine2: { type: String },
-    city: { type: String, required: true },
-    state: { type: String, required: true },
-    pincode: { type: String, required: true },
-    country: { type: String, required: true, default: 'India' }
-  },
-  couponCode: {
-    type: String
-  },
-  notes: {
-    type: String
-  },
-  paymentStatus: {
-    type: String,
-    enum: ['pending', 'paid', 'failed', 'refunded'],
-    default: 'pending'
-  },
-  orderStatus: {
-    type: String,
-    enum: ['pending', 'processing', 'delivered', 'cancelled'],
-    default: 'pending'
-  },
-  cashfreeOrderId: {
-    type: String
-  },
-  paymentSessionId: {
-    type: String
-  },
-  cashfreePaymentId: {
-    type: String
-  },
-  adminNotificationSent: {
-    type: Boolean,
-    default: false
-  }
-}, {
-  timestamps: true
-});
-
-OrderSchema.set('toJSON', {
-  transform(_doc, ret) {
-    if ((ret.orderStatus as string) === 'shipped') {
-      ret.orderStatus = 'processing';
-    }
-    return ret;
-  },
-});
-OrderSchema.set('toObject', {
-  transform(_doc, ret) {
-    if ((ret.orderStatus as string) === 'shipped') {
-      ret.orderStatus = 'processing';
-    }
-    return ret;
-  },
-});
-
-OrderSchema.pre('validate', function (next) {
-  const doc = this as mongoose.Document & { orderStatus?: string };
-  if (doc.orderStatus === 'shipped') {
-    doc.orderStatus = 'processing';
-  }
-  next();
-});
 
 /** Normalize legacy `shipped` documents for API/business rules */
 export const coerceLegacyOrderStatus = (
@@ -188,10 +62,66 @@ export const coerceLegacyOrderStatus = (
   return 'pending';
 };
 
-// Index for faster queries
-OrderSchema.index({ userId: 1, createdAt: -1 });
-OrderSchema.index({ cashfreeOrderId: 1 });
-
-const Order = mongoose.model<IOrder>('Order', OrderSchema);
+const Order = model<IOrder>({
+  name: 'Order',
+  table: 'orders',
+  timestamps: true,
+  fields: {
+    userId: { type: 'objectId', ref: 'User' },
+    customerEmail: { type: 'string', trim: true, lowercase: true },
+    orderId: { type: 'string', required: true, unique: true },
+    orderNumber: { type: 'number', required: true, unique: true },
+    items: {
+      type: 'subdocs',
+      subId: true,
+      default: () => [],
+      fields: {
+        productId: { type: 'string', required: true },
+        name: { type: 'string', required: true },
+        quantity: { type: 'number', required: true, min: 1 },
+        price: { type: 'number', required: true, min: 0 },
+        discount: { type: 'number', default: 0, min: 0 },
+        image: { type: 'string' },
+        imageUrl: { type: 'string' },
+        version: { type: 'string' },
+        pricingPlan: { type: 'string' },
+        planDurationLabel: { type: 'string' },
+        planDurationMinutes: { type: 'number' },
+        planType: { type: 'string' },
+        driveLink: { type: 'string' },
+      },
+    },
+    subtotal: { type: 'number', required: true, min: 0 },
+    discount: { type: 'number', default: 0, min: 0 },
+    shippingCharges: { type: 'number', default: 0, min: 0 },
+    totalAmount: { type: 'number', required: true, min: 0 },
+    shippingAddress: {
+      type: 'object',
+      default: () => ({}),
+      fields: {
+        fullName: { type: 'string', default: '' },
+        phoneNumber: { type: 'string', default: '' },
+        addressLine1: { type: 'string', default: '' },
+        addressLine2: { type: 'string' },
+        city: { type: 'string', default: '' },
+        state: { type: 'string', default: '' },
+        pincode: { type: 'string', default: '' },
+        country: { type: 'string', default: 'India' },
+      },
+    },
+    couponCode: { type: 'string' },
+    notes: { type: 'string', long: true },
+    paymentStatus: { type: 'string', enum: ['pending', 'paid', 'failed', 'refunded'], default: 'pending' },
+    orderStatus: { type: 'string', enum: ['pending', 'processing', 'delivered', 'cancelled', 'shipped'], default: 'pending' },
+    cashfreeOrderId: { type: 'string', index: true },
+    paymentSessionId: { type: 'string' },
+    cashfreePaymentId: { type: 'string' },
+    adminNotificationSent: { type: 'boolean', default: false },
+  },
+  indexes: [{ columns: ['userId'] }],
+  preSave: (doc: any) => {
+    if (doc.orderStatus === 'shipped') doc.orderStatus = 'processing';
+  },
+});
 
 export default Order;

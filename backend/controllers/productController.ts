@@ -339,11 +339,11 @@ export const getBrands = async (req: Request, res: Response): Promise<void> => {
 // Get category with product count
 export const getCategoriesWithCount = async (req: Request, res: Response): Promise<void> => {
   try {
-    const categories = await Product.aggregate([
-      { $group: { _id: '$category', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $project: { _id: 0, category: '$_id', count: 1 } }
-    ]);
+    const grouped = await Product.countBy({}, ['category']);
+    const categories = grouped
+      .map((g) => ({ category: g.key.category, count: g.count }))
+      .filter((c) => c.category)
+      .sort((a, b) => b.count - a.count);
     res.json(categories);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -353,11 +353,11 @@ export const getCategoriesWithCount = async (req: Request, res: Response): Promi
 // Get companies with product count
 export const getCompaniesWithCount = async (req: Request, res: Response): Promise<void> => {
   try {
-    const companies = await Product.aggregate([
-      { $group: { _id: '$company', count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $project: { _id: 0, company: '$_id', count: 1 } }
-    ]);
+    const grouped = await Product.countBy({}, ['company']);
+    const companies = grouped
+      .map((g) => ({ company: g.key.company, count: g.count }))
+      .filter((c) => c.company)
+      .sort((a, b) => b.count - a.count);
     res.json(companies);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -627,33 +627,15 @@ export const getProductSoldQuantity = async (req: Request, res: Response): Promi
     // Import Order model
     const Order = require('../models/Order').default;
 
-    // Aggregate orders to get total quantity sold
-    // Only count orders that are paid (not pending, failed, or refunded)
-    // And not cancelled
-    const result = await Order.aggregate([
-      {
-        $match: {
-          paymentStatus: 'paid',
-          orderStatus: { $nin: ['cancelled'] }
-        }
-      },
-      {
-        $unwind: '$items'
-      },
-      {
-        $match: {
-          'items.productId': productId
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          totalQuantity: { $sum: '$items.quantity' }
-        }
+    // Total quantity sold: sum items.quantity across paid, non-cancelled orders for this product
+    const paidOrders = await Order.find({ paymentStatus: 'paid' });
+    let soldQuantity = 0;
+    for (const o of paidOrders) {
+      if (o.orderStatus === 'cancelled') continue;
+      for (const it of (o.items || [])) {
+        if (it.productId === productId) soldQuantity += (it.quantity || 0);
       }
-    ]);
-
-    const soldQuantity = result.length > 0 ? result[0].totalQuantity : 0;
+    }
 
     res.json({
       success: true,
@@ -675,23 +657,19 @@ export const getBestSellingProducts = async (req: Request, res: Response): Promi
     const Order = require('../models/Order').default;
     const mongoose = require('mongoose');
 
-    const topSold = await Order.aggregate([
-      {
-        $match: {
-          paymentStatus: 'paid',
-          orderStatus: { $nin: ['cancelled'] }
-        }
-      },
-      { $unwind: '$items' },
-      {
-        $group: {
-          _id: '$items.productId',
-          totalQuantity: { $sum: '$items.quantity' }
-        }
-      },
-      { $sort: { totalQuantity: -1 } },
-      { $limit: limit }
-    ]);
+    const paidOrders = await Order.find({ paymentStatus: 'paid' });
+    const counts = new Map<string, number>();
+    for (const o of paidOrders) {
+      if (o.orderStatus === 'cancelled') continue;
+      for (const it of (o.items || [])) {
+        if (!it.productId) continue;
+        counts.set(it.productId, (counts.get(it.productId) || 0) + (it.quantity || 0));
+      }
+    }
+    const topSold = [...counts.entries()]
+      .map(([_id, totalQuantity]) => ({ _id, totalQuantity }))
+      .sort((a, b) => b.totalQuantity - a.totalQuantity)
+      .slice(0, limit);
 
     const productIds = topSold
       .map((r: any) => r._id)

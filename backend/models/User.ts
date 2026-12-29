@@ -1,4 +1,4 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import { model, type Document } from '../db/odm';
 
 export interface IUser extends Document {
   email: string;
@@ -7,7 +7,7 @@ export interface IUser extends Document {
   phoneNumber?: string;
   avatarUrl?: string;
   role: 'superadmin' | 'admin' | 'user';
-  permissions?: string[]; // For admins: dashboard, users, products, categories, companies, orders, reviews, banners, coupons, carts
+  permissions?: string[];
   googleId?: string;
   resetPasswordToken?: string;
   resetPasswordExpires?: Date;
@@ -15,59 +15,22 @@ export interface IUser extends Document {
   updatedAt: Date;
 }
 
-const UserSchema = new Schema<IUser>({
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true,
-  },
-  password: {
-    type: String,
-    minlength: 6,
-  },
-  fullName: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  phoneNumber: {
-    type: String,
-    trim: true,
-  },
-  avatarUrl: {
-    type: String,
-    trim: true,
-  },
-  role: {
-    type: String,
-    enum: ['superadmin', 'admin', 'user'],
-    default: 'user',
-  },
-  permissions: {
-    type: [String],
-    default: [],
-  },
-  googleId: {
-    type: String,
-    sparse: true,
-  },
-  resetPasswordToken: {
-    type: String,
-  },
-  resetPasswordExpires: {
-    type: Date,
-  },
-}, {
+const User = model<IUser>({
+  name: 'User',
+  table: 'users',
   timestamps: true,
-  toJSON: { virtuals: true },
+  fields: {
+    email: { type: 'string', required: true, unique: true, lowercase: true, trim: true },
+    password: { type: 'string', minlength: 6 },
+    fullName: { type: 'string', required: true, trim: true },
+    phoneNumber: { type: 'string', trim: true },
+    avatarUrl: { type: 'string', trim: true },
+    role: { type: 'string', enum: ['superadmin', 'admin', 'user'], default: 'user' },
+    permissions: { type: 'array', of: 'string', default: () => [] },
+    googleId: { type: 'string', index: true },
+    resetPasswordToken: { type: 'string', index: true },
+    resetPasswordExpires: { type: 'date' },
+  },
 });
-
-// Index for faster queries
-UserSchema.index({ email: 1 });
-UserSchema.index({ resetPasswordToken: 1 });
-
-const User = mongoose.model<IUser>('User', UserSchema);
 
 export default User;

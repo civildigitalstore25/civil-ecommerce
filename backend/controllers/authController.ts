@@ -53,7 +53,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     });
 
     const savedUser = await user.save();
-    const userId = (savedUser._id as mongoose.Types.ObjectId).toString();
+    const userId = (savedUser._id as any).toString();
     const token = generateToken(userId);
 
     res.status(201).json({
@@ -96,7 +96,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const userId = (user._id as mongoose.Types.ObjectId).toString();
+    const userId = (user._id as any).toString();
     const token = generateToken(userId);
 
     res.json({
@@ -116,7 +116,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 };
 
 const formatAuthUser = (user: IUser) => {
-  const userId = (user._id as mongoose.Types.ObjectId).toString();
+  const userId = (user._id as any).toString();
   return {
     id: userId,
     email: user.email,
@@ -167,7 +167,7 @@ export const guestCheckout = async (req: Request, res: Response): Promise<void> 
       existingUser.phoneNumber = trimmedPhone;
       await existingUser.save();
 
-      const userId = (existingUser._id as mongoose.Types.ObjectId).toString();
+      const userId = (existingUser._id as any).toString();
       const token = generateToken(userId);
 
       res.json({
@@ -186,7 +186,7 @@ export const guestCheckout = async (req: Request, res: Response): Promise<void> 
     });
 
     const savedUser = await user.save();
-    const userId = (savedUser._id as mongoose.Types.ObjectId).toString();
+    const userId = (savedUser._id as any).toString();
     const token = generateToken(userId);
 
     res.status(201).json({
@@ -215,7 +215,7 @@ export const googleCallback = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const userId = (user._id as mongoose.Types.ObjectId).toString();
+    const userId = (user._id as any).toString();
     const token = generateToken(userId);
     res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${token}`);
   } catch (error: any) {
@@ -280,7 +280,7 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
       );
     }
 
-    const updatedUserId = (updatedUser._id as mongoose.Types.ObjectId).toString();
+    const updatedUserId = (updatedUser._id as any).toString();
 
     res.json({
       id: updatedUserId,

@@ -380,19 +380,13 @@ export const getProductReviewStats = async (req: Request, res: Response) => {
         const reviewsForProduct = await Review.countDocuments({ product: objectId });
         console.log('Reviews for this product:', reviewsForProduct);
 
-        const stats = await Review.aggregate([
-            { $match: { product: new mongoose.Types.ObjectId(productId) } },
-            {
-                $group: {
-                    _id: null,
-                    averageRating: { $avg: '$rating' },
-                    totalReviews: { $sum: 1 },
-                    ratingDistribution: {
-                        $push: '$rating'
-                    }
-                }
-            }
-        ]);
+        const ratingRows = await Review.find({ product: objectId }).select('rating');
+        const ratings = ratingRows.map((r: any) => r.rating as number);
+        const stats = ratings.length === 0 ? [] : [{
+            averageRating: ratings.reduce((a, b) => a + b, 0) / ratings.length,
+            totalReviews: ratings.length,
+            ratingDistribution: ratings,
+        }];
 
         console.log('Aggregation result:', stats);
 
@@ -521,7 +515,7 @@ export const updateReply = async (req: Request, res: Response) => {
         }
 
         // Find the reply
-        const reply = review.replies.id(replyId);
+        const reply = (review.replies as any[]).find((r) => r._id && r._id.toString() === replyId);
         if (!reply) {
             return res.status(404).json({ message: 'Reply not found' });
         }
@@ -574,7 +568,7 @@ export const deleteReply = async (req: Request, res: Response) => {
         }
 
         // Find the reply
-        const reply = review.replies.id(replyId);
+        const reply = (review.replies as any[]).find((r) => r._id && r._id.toString() === replyId);
         if (!reply) {
             return res.status(404).json({ message: 'Reply not found' });
         }
@@ -593,7 +587,7 @@ export const deleteReply = async (req: Request, res: Response) => {
         }
 
         // Remove the reply using pull
-        review.replies.pull(replyId);
+        review.replies = (review.replies as any[]).filter((r) => !(r._id && r._id.toString() === replyId)) as any;
         await review.save();
 
         res.json({ message: 'Reply deleted successfully' });
