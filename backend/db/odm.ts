@@ -311,10 +311,17 @@ const castScalar = (type: ScalarType, value: unknown, path: string, def?: FieldD
     }
     case 'objectId': {
       if (value instanceof ObjectId) return value;
-      if (typeof value === 'object' && value !== null && '_id' in value) {
-        return castScalar('objectId', (value as any)._id, path);
-      }
       if (typeof value === 'string' && OID_RE.test(value)) return new ObjectId(value);
+      if (typeof value === 'object' && value !== null) {
+        // A bson ObjectId (from a raw Mongo doc) is not an instance of our ObjectId,
+        // but stringifies to a 24-char hex. Convert it directly — and do this BEFORE
+        // unwrapping a { _id } wrapper, so we never recurse on an ObjectId whose own
+        // `_id in value` check is truthy in some bson versions.
+        const s = String(value);
+        if (OID_RE.test(s)) return new ObjectId(s);
+        const inner = (value as any)._id;
+        if (inner !== undefined && inner !== value) return castScalar('objectId', inner, path);
+      }
       throw new CastError('ObjectId', value, path);
     }
     default:
